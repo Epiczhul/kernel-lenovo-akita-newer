@@ -1,3 +1,0 @@
-halium_hook_recovery_ready() {
-    reboot
-}
