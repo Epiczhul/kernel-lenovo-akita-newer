@@ -1,0 +1,574 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Device Tree for Akita ROW Call - Modernized for Linux 6.12
+ * Based on MT6761 (Helio P22/P35) - aka MT6765
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/usb/pd.h>
+#include <dt-bindings/iio/adc/mediatek,mt6370_adc.h>
+
+#include "mt6761.dtsi" // SoC
+#include "mt6357.dtsi" // Power Management IC
+
+/ {
+	chassis-type = "handset";
+	compatible = "duoqin,akita-row-call", "mediatek,mt6761";
+	model = "Akita ROW Call";
+
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		stdout-path = "serial0:921600n8";
+
+		framebuffer0: framebuffer@5e605000 {
+			compatible = "simple-framebuffer";
+			reg = <0 0x5e605000 0 0x017bb000>;
+			width = <800>;
+			height = <1280>;
+			stride = <(800 * 4)>;
+			format = "a8r8g8b8";
+			status = "okay";
+		};
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		framebuffer@5e605000 {
+			compatible = "framebuffer";
+			reg = <0 0x5e605000 0 0x017bb000>;
+			no-map;
+		};
+	};
+
+	emi@10219000 {
+		compatible = "mediatek,emi";
+		reg = <0 0x10219000 0 0x1000>,
+		<0 0x10226000 0 0x1000>,
+		<0 0x1022d000 0 0x1000>,
+		<0 0x10235000 0 0x1000>;
+		interrupts = <0 88 4>;
+	};
+
+	dramc@1022a000 {
+		compatible = "mediatek,dramc";
+		reg = <0 0x1022a000 0 0x2000>,
+		<0 0x10232000 0 0x2000>,
+		<0 0x1022c000 0 0x1000>,
+		<0 0x10234000 0 0x1000>,
+		<0 0x10228000 0 0x2000>,
+		<0 0x10230000 0 0x2000>,
+		<0 0x1022e000 0 0x1000>,
+		<0 0x10236000 0 0x1000>;
+	};
+
+	scp@10500000 {
+		compatible = "mediatek,scp";
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&gpio_keys_default>;
+
+		key-volumeup {
+			label = "Volume Up";
+			linux,code = <115>;
+			gpios = <&pio 0 GPIO_ACTIVE_LOW>;
+			debounce-interval = <15>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		pinctrl-names = "default";
+		pinctrl-0 = <&led_pins_default>;
+
+		led-red {
+			label = "red";
+			gpios = <&pio 4 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
+		};
+
+		led-green {
+			label = "green";
+			gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
+		};
+
+		led-blue {
+			label = "blue";
+			default-state = "off";
+		};
+
+		led-lcd-backlight {
+			label = "lcd-backlight";
+			default-state = "on";
+		};
+	};
+
+	vibrator {
+		compatible = "gpio-vibrator";
+		enable-gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&cpu0 {
+	proc-supply = <&mt6357_vproc_reg>;
+	sram-supply = <&mt6357_vsram_proc_reg>;
+};
+
+&cpu1 {
+	proc-supply = <&mt6357_vproc_reg>;
+	sram-supply = <&mt6357_vsram_proc_reg>;
+};
+
+&cpu2 {
+	proc-supply = <&mt6357_vproc_reg>;
+	sram-supply = <&mt6357_vsram_proc_reg>;
+};
+
+&cpu3 {
+	proc-supply = <&mt6357_vproc_reg>;
+	sram-supply = <&mt6357_vsram_proc_reg>;
+};
+
+&mt6357_pmic {
+	interrupt-controller;
+	#interrupt-cells = <2>;
+	interrupt-parent = <&pio>;
+	interrupts = <144 8>;
+};
+
+&mt6357_vdram_reg {
+	regulator-always-on;
+};
+
+&mt6357_vldo28_reg {
+	regulator-always-on;
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+
+	touchscreen@38 {
+		compatible = "focaltech,fts";
+		reg = <0x38>;
+		interrupt-parent = <&pio>;
+		interrupts = <10 2>;
+		reset-gpios = <&pio 172 GPIO_ACTIVE_LOW>;
+		vdd-supply = <&mt6357_vldo28_reg>;
+		vcc-i2c-supply = <&mt6357_vldo28_reg>;
+		touchscreen-size-x = <800>;
+		touchscreen-size-y = <1280>;
+	};
+};
+
+&i2c2 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c2_pins>;
+
+	usb-switch@60 {
+		compatible = "mediatek,mtk-usb";
+		reg = <0x60>;
+	};
+};
+
+&i2c3 {
+	status = "okay";
+	clock-frequency = <400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3_pins>;
+
+	ext_buck_lp4@57 {
+		compatible = "mediatek,ext_buck";
+		reg = <0x57>;
+		regulator-name = "ext_buck_vdd2";
+		regulator-min-microvolt = <300000>;
+		regulator-max-microvolt = <1300000>;
+	};
+
+	ext_buck_lp4x@50 {
+		compatible = "mediatek,ext_buck";
+		reg = <0x50>;
+		regulator-name = "ext_buck_vddq";
+		regulator-min-microvolt = <300000>;
+		regulator-max-microvolt = <1300000>;
+	};
+
+	mic_array@38 {
+		compatible = "x-power,ac107";
+		reg = <0x38>;
+		pinctrl-names = "default", "power_on";
+		pinctrl-0 = <&aud_pins_ac107_off>;
+		pinctrl-1 = <&aud_pins_ac107_on>;
+	};
+
+	sar-sensor@28 {
+		compatible = "semtech,sx9311";
+		reg = <0x28>;
+		interrupt-parent = <&pio>;
+		interrupts = <11 2>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&sar_irq_default>;
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	clock-frequency = <400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c5_pins>;
+
+	charger@6b {
+		compatible = "ti,bq25601";
+		reg = <0x6b>;
+		interrupt-parent = <&pio>;
+		interrupts = <2 8>;
+
+		ti,charge-voltage = <4400000>;
+		ti,charge-current = <500000>;
+		ti,termination-current = <180000>;
+		ti,precharge-current = <256000>;
+		ti,minimum-sys-voltage = <3500000>;
+		ti,boost-voltage = <5150000>;
+		ti,boost-max-current = <1200000>;
+	};
+
+	charger-alt@53 {
+		compatible = "richtek,rt9471";
+		reg = <0x53>;
+		interrupt-parent = <&pio>;
+		interrupts = <2 8>;
+
+		richtek,charge-voltage = <4350000>;
+		richtek,charge-current = <1000000>;
+		richtek,input-current-limit = <500000>;
+		richtek,mivr = <4400000>;
+		richtek,ieoc = <200000>;
+	};
+
+	lcd-bias@3e {
+		compatible = "mediatek,i2c_lcd_bias";
+		reg = <0x3e>;
+	};
+};
+
+&i2c6 {
+	status = "okay";
+	clock-frequency = <400000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c6_pins>;
+
+	ext_buck_vgpu@55 {
+		compatible = "mediatek,ext_buck";
+		reg = <0x55>;
+		regulator-name = "ext_buck_vgpu";
+		regulator-min-microvolt = <300000>;
+		regulator-max-microvolt = <1300000>;
+	};
+
+	speaker-amp-left@58 {
+		compatible = "awinic,aw87519";
+		reg = <0x58>;
+		reset-gpios = <&pio 174 GPIO_ACTIVE_HIGH>;
+		sound-name-prefix = "Left";
+	};
+
+	speaker-amp-right@5b {
+		compatible = "awinic,aw87519";
+		reg = <0x5b>;
+		reset-gpios = <&pio 153 GPIO_ACTIVE_HIGH>;
+		sound-name-prefix = "Right";
+	};
+};
+
+&mmc0 {
+	status = "okay";
+	bus-width = <8>;
+	max-frequency = <200000000>;
+	cap-mmc-highspeed;
+	mmc-hs200-1_8v;
+	mmc-hs400-1_8v;
+	cap-mmc-hw-reset;
+	no-sdio;
+	no-sd;
+	hs400-ds-delay = <0x12814>;
+	vmmc-supply = <&mt6357_vemc_reg>;
+	vqmmc-supply = <&mt6357_vio18_reg>;
+	non-removable;
+
+	pinctrl-names = "default", "state_uhs";
+	pinctrl-0 = <&mmc0_pins_default>;   // ← this one already exists in mt6761.dtsi
+	pinctrl-1 = <&mmc0_pins_uhs>;       // ← this one already exists in mt6761.dtsi
+};
+
+//&mmc1 {
+//	status = "okay";
+//	bus-width = <4>;
+//	max-frequency = <200000000>;
+//	cap-sd-highspeed;
+//	sd-uhs-sdr50;
+//	sd-uhs-sdr104;
+//	cd-gpios = <&pio 5 GPIO_ACTIVE_LOW>;
+//	vmmc-supply = <&mt6357_vmch_reg>;
+//	vqmmc-supply = <&mt6357_vmc_reg>;
+//	pinctrl-names = "default", "state_uhs";
+//	pinctrl-0 = <&mmc1_pins_default>;
+//	pinctrl-1 = <&mmc1_pins_uhs>;
+//};
+
+&usb2 {
+	status = "okay";
+	dr_mode = "otg";
+	pinctrl-names = "default";
+	pinctrl-0 = <&usb_pins_default>;
+};
+
+&u2phy {
+	status = "okay";
+};
+
+&pio {
+	gpio_keys_default: gpiokeysdefault {
+		pins_cmd_dat {
+			pinmux = <0>;
+			input-enable;
+			bias-pull-up;
+		};
+	};
+
+	led_pins_default: leddefault {
+	};
+
+	i2c0_pins: i2c0 {
+		pins_i2c0 {
+			pinmux = <0>;
+			bias-pull-up;
+		};
+	};
+
+	i2c2_pins: i2c2 {
+		pins_i2c2 {
+			pinmux = <0>;
+			bias-pull-up;
+		};
+	};
+
+	i2c3_pins: i2c3 {
+		pins_i2c3 {
+			pinmux = <0>;
+			bias-pull-up;
+		};
+	};
+
+	i2c5_pins: i2c5 {
+		pins_i2c5 {
+			pinmux = <0>;
+			bias-pull-up;
+		};
+	};
+
+	i2c6_pins: i2c6 {
+		pins_i2c6 {
+			pinmux = <0>;
+			bias-pull-up;
+		};
+	};
+
+	aud_pins_ac107_off: audac107off {
+		pins_cmd_dat {
+			pinmux = <87>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	aud_pins_ac107_on: audac107on {
+		pins_cmd_dat {
+			pinmux = <87>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	sar_irq_default: sarirqdefault {
+		pins_cmd_dat {
+			pinmux = <11>;
+			input-enable;
+			bias-pull-up;
+		};
+	};
+
+	usb_pins_default: usbdefault {
+		pins_cmd_dat {
+			pinmux = <41>;
+			input-enable;
+		};
+	};
+
+	//mmc1_pins_default: mmc1default {
+	//	pins_cmd_dat {
+	//		pinmux = <0>;
+	//		input-enable;
+	//		drive-strength = <3>;
+	//	};
+	//};
+
+	//mmc1_pins_uhs: mmc1uhs {
+	//	pins_cmd_dat {
+	//		pinmux = <0>;
+	//		input-enable;
+	//		drive-strength = <3>;
+	//	};
+	//};
+
+	lcm_pins_default: lcmdefault {
+	};
+
+	lcm_pins_enp_output0: lcmenplow {
+		pins_cmd_dat {
+			pinmux = <167>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lcm_pins_enp_output1: lcmenphigh {
+		pins_cmd_dat {
+			pinmux = <167>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lcm_pins_enn_output0: lcmennlow {
+		pins_cmd_dat {
+			pinmux = <168>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lcm_pins_enn_output1: lcmennhigh {
+		pins_cmd_dat {
+			pinmux = <168>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lcm_pins_rst_output0: lcmrstlow {
+		pins_cmd_dat {
+			pinmux = <45>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lcm_pins_rst_output1: lcmrsthigh {
+		pins_cmd_dat {
+			pinmux = <45>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lcm_pins_ldo_output0: lcmldolow {
+		pins_cmd_dat {
+			pinmux = <152>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lcm_pins_ldo_output1: lcmldohigh {
+		pins_cmd_dat {
+			pinmux = <152>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	lcm_pins_led_output0: lcmledlow {
+		pins_cmd_dat {
+			pinmux = <154>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	lcm_pins_led_output1: lcmledhigh {
+		pins_cmd_dat {
+			pinmux = <154>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+};
+
+&mt6357_pmic {
+	accdet: accdet {
+		compatible = "mediatek,mt6357-accdet";
+		mediatek,mic-vol = <6>;
+		mediatek,plugout-debounce = <1>;
+		mediatek,mic-mode = <1>;
+		headset-mode-setting = <0x500 0x500 1 0x1f0 0x800 0x800 0x20 0x44>;
+		headset-three-key-threshold = <0 80 220 400>;
+		headset-four-key-threshold = <0 58 121 192 400>;
+		pinctrl-names = "default", "state_eint_as_int";
+		pinctrl-0 = <&accdet_pins_default>;
+		pinctrl-1 = <&accdet_pins_eint>;
+		status = "okay";
+	};
+};
+
+&pio {
+	accdet_pins_default: accdetdefault {
+	};
+
+	accdet_pins_eint: accdeteint {
+		pins_cmd_dat {
+			pinmux = <9>;
+			input-enable;
+			bias-disable;
+		};
+	};
+
+	gps_lna_pins_default: gpslnadefault {
+	};
+
+	gps_lna_pins_oh: gpslnaoh {
+		pins_cmd_dat {
+			pinmux = <91>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	gps_lna_pins_ol: gpslnaol {
+		pins_cmd_dat {
+			pinmux = <91>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+};
